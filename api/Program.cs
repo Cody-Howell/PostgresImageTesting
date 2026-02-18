@@ -1,6 +1,10 @@
+using api;
+using HowlDev.Web.Helpers.DbConnector;
 using System.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<DbConnector>();
+builder.Services.AddSingleton<DBService>();
 var app = builder.Build();
 
 app.Use(async (context, next) =>
@@ -16,6 +20,7 @@ app.UseStaticFiles();
 app.UseRouting();
 
 app.MapGet("/api", () => "Hello World!");
+app.MapGet("/api/ids", (DBService service) => service.GetIdsAsync());
 
 app.MapFallbackToFile("index.html");
 

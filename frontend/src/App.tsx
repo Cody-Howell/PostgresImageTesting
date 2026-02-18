@@ -9,6 +9,9 @@ function App() {
         <button onClick={async () => {
           fetch("/api").then(a => a.text()).then(a => console.log(a))
         }}>Hit default endpoint</button>
+        <button onClick={async () => {
+          fetch("/api/ids").then(a => a.json()).then(a => console.log(a))
+        }}>Get IDS</button>
       </div>
     </>
   )
