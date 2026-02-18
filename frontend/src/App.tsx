@@ -1,5 +1,5 @@
 import './App.css'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 
 function App() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -7,6 +7,26 @@ function App() {
   const [uploadResult, setUploadResult] = useState<string>('')
   const [imageId, setImageId] = useState<string>('')
   const [imageSource, setImageSource] = useState<'postgres' | 'local'>('postgres')
+  const [availableIds, setAvailableIds] = useState<number[]>([])
+  const [loadingIds, setLoadingIds] = useState(false)
+
+  const loadImageIds = async () => {
+    setLoadingIds(true)
+    try {
+      const response = await fetch('/api/ids')
+      const ids = await response.json()
+      setAvailableIds(ids)
+    } catch (error) {
+      console.error('Failed to load image IDs:', error)
+    } finally {
+      setLoadingIds(false)
+    }
+  }
+
+  // Load IDs on component mount
+  useEffect(() => {
+    loadImageIds()
+  }, [])
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] || null
@@ -40,6 +60,10 @@ function App() {
         // Reset file input
         const fileInput = document.getElementById('fileInput') as HTMLInputElement
         if (fileInput) fileInput.value = ''
+        // Reload IDs after successful upload
+        await loadImageIds()
+        // Set the newly uploaded image as selected
+        setImageId(result.id.toString())
       } else {
         setUploadResult(`Upload failed: ${result.title || result.message || 'Unknown error'}`)
       }
@@ -61,9 +85,9 @@ function App() {
         <button onClick={async () => {
           fetch("/api").then(a => a.text()).then(a => console.log(a))
         }}>Hit default endpoint</button>
-        <button onClick={async () => {
-          fetch("/api/ids").then(a => a.json()).then(a => console.log(a))
-        }}>Get IDS</button>
+        <button onClick={loadImageIds} disabled={loadingIds}>
+          {loadingIds ? 'Loading...' : 'Refresh IDs'}
+        </button>
         
         <h2>Image Upload</h2>
         <div>
@@ -92,13 +116,18 @@ function App() {
         <div>
           <label>
             Image ID: 
-            <input 
-              type="number" 
+            <select 
               value={imageId} 
               onChange={(e) => setImageId(e.target.value)}
-              placeholder="Enter image ID"
               style={{ marginLeft: '10px', marginRight: '20px' }}
-            />
+            >
+              <option value="">Select an image ID</option>
+              {availableIds.map((id) => (
+                <option key={id} value={id.toString()}>
+                  {id}
+                </option>
+              ))}
+            </select>
           </label>
           
           <label>
@@ -113,6 +142,12 @@ function App() {
             </select>
           </label>
         </div>
+
+        {availableIds.length === 0 && !loadingIds && (
+          <p style={{ color: 'gray', fontStyle: 'italic' }}>
+            No images found. Upload an image to get started.
+          </p>
+        )}
 
         {imageId && (
           <div style={{ marginTop: '20px' }}>
